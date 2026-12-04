@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Proof — Coach Studio</title>
+<meta name="theme-color" content="#2456c7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: gym-floor direct, confident, few words
+   IDEA: a coach's results wall: every check-in becomes proof you can post
+   PICTURE: the live post preview; the dashboard's week at a glance
+   COLOUR and TYPE: steel blue + slate greys, one orange accent; Barlow Condensed + Inter
+   LAYOUT: blue app bar with tabs, cards on cool grey, stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0d1219);--surf:light-dark(#ffffff,#161d27);--ink:light-dark(#16202c,#e8edf3);--mut:light-dark(#596577,#9aa6b5);--line:light-dark(#d8dfe8,#283344);--blue:#2456c7;--blt:light-dark(#2456c7,#7fa3f0);--or:#ff7a1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--surf);cursor:pointer;font-weight:600}
+button.pri{background:var(--blue);color:#fff;border-color:var(--blue)}button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surf)}
+label{display:grid;gap:6px;font-weight:600;font-size:14px}
+a{color:var(--blt)}
+.band{padding:clamp(18px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.mut{color:var(--mut);font-size:14px;font-weight:400}.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--blue);color:#fff}
+.topin{max-width:1240px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px}
+.logo{font-size:40px}.logo i{font-style:normal;color:var(--or)}
+.logo small{font:600 13px Inter,sans-serif;display:block;margin-top:-3px;opacity:.85}
+#sync{margin-inline-start:auto;font-size:13px;font-weight:600;opacity:.9}
+nav{display:flex;gap:4px;overflow-x:auto;width:100%;padding:8px 0 0}
+nav button{flex:none;border:0;background:transparent;color:#fff;border-radius:12px 12px 0 0;min-height:46px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:inset 0 3px 0 var(--or)}
+</style>
+<header class="top" id="hdr"><div class="topin">
+ <h1 class="logo">Proof<i>.</i><small>Client wins, ready to post</small></h1>
+ <div id="sync" role="status">Loading…</div>
+ <nav role="tablist" id="nav">
+  <button data-v="home" role="tab">Home</button><button data-v="studio" role="tab">Studio</button><button data-v="clients" role="tab">Clients</button><button data-v="checkin" role="tab">Check-ins</button><button data-v="plan" role="tab">Content plan</button><button data-v="brand" role="tab">Brand</button><button data-v="account" role="tab">Account</button>
+ </nav>
+</div></header>
+
+<main>
+<style>
+.bill{max-width:1240px;margin:12px auto 0;padding:0 max(4vw,16px)}
+.bill div{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:var(--surf);border-left:5px solid var(--or);border-radius:14px;padding:10px 14px;font-weight:600}
+</style>
+<div id="bill" class="bill hide"><div><span id="billt"></span><button id="billb" class="pri">Choose a plan</button></div></div>
+<style>
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{background:var(--surf);border-radius:18px;padding:16px 18px;border-top:4px solid var(--blue)}
+.tile:nth-child(3){border-color:var(--or)}
+.tile b{display:block;font:800 clamp(38px,5vw,54px)/1 "Barlow Condensed",sans-serif}
+.tile span{font-size:14px;color:var(--mut);font-weight:500}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.panel{background:var(--surf);border-radius:18px;padding:18px;display:grid;gap:10px;align-content:start}
+.panel h2{font-size:30px}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.li b{display:block}.li .mut{font-size:13px}
+.when{font:800 26px/1 "Barlow Condensed",sans-serif;color:var(--blt);white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blt);margin-inline-start:6px;white-space:nowrap}
+.tag.o{background:var(--or);color:#1a1207}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="v-home" class="band hide">
+ <h2 style="font-size:clamp(34px,5vw,48px);margin-bottom:4px" id="hi">This week</h2>
+ <p class="mut" style="margin:0 0 16px" id="smp1"></p>
+ <div class="tiles" id="tiles"></div>
+ <div class="grid2">
+  <div class="panel"><h2>Wins ready to post</h2><div id="hw"></div></div>
+  <div class="panel"><h2>Needs a nudge</h2><p class="mut" style="margin:0">No check-in for 8 days or more.</p><div id="hn"></div></div>
+  <div class="panel"><h2>Coming up</h2><div id="hu"></div></div>
+  <div class="panel"><h2>Latest check-ins</h2><div id="hr"></div></div>
+ </div>
+</section>
+
+<style>
+.studio{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.stage{position:sticky;top:16px}
+.stage img{display:block;width:100%;max-height:80vh;object-fit:contain;border-radius:18px;background:#1b2330;box-shadow:0 18px 40px -22px rgba(10,20,40,.55)}
+.ctl{display:grid;gap:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}
+.chip{flex:none;scroll-snap-align:start;text-align:start;min-height:56px;padding:8px 14px;border-radius:14px;background:var(--surf);border:1.5px solid var(--line)}
+.chip b{display:block;font-size:15px}.chip span{font-size:13px;color:var(--mut);font-weight:500}
+.chip.on{border-color:var(--or);box-shadow:inset 0 0 0 1px var(--or)}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.chk{display:flex;gap:10px;align-items:center;background:var(--surf);padding:10px 14px;border-radius:12px;font-weight:600}
+.chk input{width:22px;min-height:22px;height:22px;accent-color:var(--or);flex:none}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.msg{min-height:1.5em;margin:0;font-weight:600;font-size:14px}
+.lbl{font-weight:600;font-size:14px;margin-bottom:6px}
+@media(max-width:860px){.studio{grid-template-columns:minmax(0,1fr)}.stage{position:static}}
+</style>
+<section id="v-studio" class="band hide">
+ <div class="studio">
+  <div class="stage"><img id="pv" alt="Post preview"><p class="mut" id="dim">1080 × 1350 · Instagram and TikTok photo post</p></div>
+  <div class="ctl">
+   <div><h2 style="font-size:34px">Wins ready to post</h2><p class="mut" style="margin:2px 0 10px">Spotted from check-ins. Ones you posted in the last 2 weeks are left out.</p><div id="wins" class="chips"></div></div>
+   <label>Client<select id="sc"></select></label>
+   <div><div class="lbl">Template</div><div class="seg" id="tpls"></div></div>
+   <div><div class="lbl">Format</div><div class="seg" id="fmt"><button type="button" data-f="post">Post 4:5</button><button type="button" data-f="story">Story 9:16</button></div></div>
+   <label class="chk"><input type="checkbox" id="ok"><span id="okl">Client approved sharing</span></label>
+   <label>Caption<textarea id="cap" rows="7"></textarea></label>
+   <div class="row"><button id="save" class="pri">Share or save image</button><button id="copy">Copy caption</button></div>
+   <div class="row" style="align-items:end"><label style="flex:1 1 160px">Plan for<input type="date" id="pd"></label><button id="addp">Add to plan</button><button id="mkp">Mark posted today</button></div>
+   <p id="msg" class="msg" role="status"></p>
+   <p class="mut" style="margin:0">Then post it: <a href="https://www.instagram.com/">Instagram</a> · <a href="https://www.tiktok.com/upload">TikTok</a></p>
+  </div>
+ </div>
+</section>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:14px;margin-top:16px}
+.cc{background:var(--surf);border-radius:18px;padding:18px;display:grid;gap:10px;align-content:start}
+.cc h3{font-size:30px}
+.sp{width:100%;height:46px;color:var(--blt);display:block}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:13px;color:var(--mut)}
+.kv b{display:block;font-size:20px;color:var(--ink);white-space:nowrap}
+.link{font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none}.dot.on{background:var(--or)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;align-items:end;background:var(--surf);padding:18px;border-radius:18px}
+.howto{background:color-mix(in srgb,var(--blue) 10%,var(--surf));border-radius:18px;padding:16px 18px;margin-top:16px;font-size:15px}
+.howto ol{margin:6px 0 0;padding-inline-start:20px}
+</style>
+<section id="v-clients" class="band hide">
+ <h2 style="font-size:44px">Clients</h2>
+ <p class="mut" id="smp2" style="margin:4px 0 0"></p>
+ <div class="howto"><b>Let clients check in themselves.</b><ol><li>Tap <b>Copy client link</b> on their card and text or DM it to them. They don't need an account.</li><li>Their check-ins, photos and sharing permission land here automatically.</li><li>Remove a client and their link stops working.</li></ol></div>
+ <div id="cards" class="cards"></div>
+ <form id="addc" class="form" style="margin-top:20px">
+  <h3 style="grid-column:1/-1;font-size:28px">Add a client</h3>
+  <label>Name<input id="an" required placeholder="First name and initial"></label>
+  <label>Goal<input id="ag" placeholder="e.g. Lose fat, keep strength"></label>
+  <label>Direction<select id="ad"><option value="-1">Lose weight</option><option value="1">Gain weight</option></select></label>
+  <label>Starting weight<input id="aw" type="number" step="0.1" inputmode="decimal" required></label>
+  <label>Unit<select id="au"><option>lb</option><option>kg</option></select></label>
+  <button class="pri">Add client</button>
+ </form>
+</section>
+
+<style>
+.ck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(20px,3vw,40px);align-items:start}
+.hist{display:grid;gap:8px}
+.hr{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--surf);border-radius:14px;padding:8px}
+.hr img,.hr .ph{width:56px;height:70px;object-fit:cover;border-radius:10px;background:var(--line)}
+.hr b{white-space:nowrap}
+.thumb{max-width:120px;border-radius:10px;display:block}
+@media(max-width:760px){.ck{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="v-checkin" class="band hide">
+ <div class="ck">
+  <form id="ckf" class="form">
+   <h2 style="grid-column:1/-1;font-size:38px">Log a check-in</h2>
+   <label style="grid-column:1/-1">Client<select id="kc"></select></label>
+   <label>Date<input id="kd" type="date" required></label>
+   <label>Weight<input id="kw" type="number" step="0.1" inputmode="decimal" required></label>
+   <label>Workouts this week<input id="kx" type="number" min="0" max="14" inputmode="numeric" value="4"></label>
+   <label>Progress photo<input id="kp" type="file" accept="image/*"></label>
+   <img id="kpv" class="thumb hide" alt="Selected photo">
+   <label style="grid-column:1/-1">Client's words (optional)<textarea id="kn" rows="3" placeholder="How did this week feel? Used for spotlight posts."></textarea></label>
+   <button class="pri" style="grid-column:1/-1">Save check-in</button>
+   <p id="kmsg" class="msg" style="grid-column:1/-1" role="status"></p>
+  </form>
+  <div><h2 style="font-size:32px" id="hh">History</h2><p class="mut" style="margin:2px 0 0">Entries marked “from client” came through their link.</p><div id="hist" class="hist" style="margin-top:12px"></div></div>
+ </div>
+</section>
+
+<section id="v-plan" class="band hide">
+ <h2 style="font-size:44px">Content plan</h2>
+ <p class="mut" style="margin:4px 0 16px">Line up client wins across the week so you always have something real to post.</p>
+ <form id="pf" class="form">
+  <label>Client<select id="pc"></select></label>
+  <label>Template<select id="pt"></select></label>
+  <label>Date<input id="pdt" type="date" required></label>
+  <button class="pri">Add to plan</button>
+ </form>
+ <div class="grid2">
+  <div class="panel"><h2>Upcoming</h2><div id="pu"></div></div>
+  <div class="panel"><h2>Posted</h2><div id="pp"></div></div>
+ </div>
+</section>
+
+<section id="v-brand" class="band hide">
+ <h2 style="font-size:44px">Your brand</h2>
+ <p class="mut">Every post, and your clients' check-in page, uses these.</p>
+ <form id="bf" class="form">
+  <label>Coach name<input id="bn"></label>
+  <label>Handle<input id="bh" placeholder="@yourname"></label>
+  <label>Main colour<input id="bc" type="color" style="padding:4px"></label>
+  <label>Accent colour<input id="ba" type="color" style="padding:4px"></label>
+  <label style="grid-column:1/-1">Call to action added to captions and stories<input id="bs"></label>
+  <button class="pri">Save brand</button>
+ </form>
+</section>
+
+<style>
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:4px}
+.pl{background:var(--bg);border-radius:18px;padding:18px;display:grid;gap:8px;border-top:4px solid var(--blue)}
+.pl b{font:800 44px/1 "Barlow Condensed",sans-serif}.pl.best{border-color:var(--or)}
+</style>
+<section id="v-account" class="band hide">
+ <h2 style="font-size:44px">Account</h2>
+ <div class="panel" style="margin-top:14px"><h2>Your plan</h2><p id="pst" style="margin:0;font-size:17px"></p><div id="plans" class="plans"></div><div class="row" id="pact"></div><p id="pmsg" class="msg" role="status"></p></div>
+ <h2 style="font-size:34px;margin-top:28px">Sign-in and security</h2>
+ <div class="form" style="margin-top:10px">
+  <p style="grid-column:1/-1;margin:0">Signed in as <b id="ae"></b></p>
+  <label>Current password<input id="op" type="password" autocomplete="current-password"></label>
+  <label>New password<input id="np" type="password" autocomplete="new-password" minlength="8"></label>
+  <button id="cpw">Change password</button>
+  <div class="row" style="grid-column:1/-1"><button id="out">Sign out</button><button id="delacct">Delete account</button></div>
+  <p id="amsg" class="msg" style="grid-column:1/-1" role="status"></p>
+  <p class="mut" style="grid-column:1/-1;margin:0"><a href="privacy.html">Privacy policy</a></p>
+ </div>
+</section>
+
+<style>
+#v-auth{max-width:460px;padding-top:max(40px,env(safe-area-inset-top))}
+.alogo{font-size:64px;color:var(--blt)}.alogo i{font-style:normal;color:var(--or)}
+</style>
+<section id="v-auth" class="band hide">
+ <h1 class="alogo">Proof<i>.</i></h1>
+ <p class="mut" style="font-size:17px;margin:6px 0 22px">Turn your clients' check-ins into posts worth sharing.</p>
+ <form id="af" class="form" style="grid-template-columns:minmax(0,1fr)">
+  <h2 id="at" style="font-size:32px">Sign in</h2>
+  <label id="aeml">Email<input id="aem" type="email" autocomplete="email" required></label>
+  <label id="apwl">Password<input id="apw" type="password" autocomplete="current-password" minlength="8" required></label>
+  <button class="pri" id="ab">Sign in</button>
+  <p id="aerr" class="msg" role="status"></p>
+  <button type="button" id="afg" style="border:0;background:none;color:var(--blt);justify-self:start;padding:0">Forgot password?</button>
+  <button type="button" id="asw">New here? Create an account</button>
+  <p class="mut" style="margin:0"><a href="privacy.html">Privacy policy</a></p>
+ </form>
+</section>
+
+<style>
+#v-client{--cb:var(--blue);--ca:var(--or);max-width:760px}
+.chead{background:var(--cb);color:#fff;border-radius:22px;padding:22px;display:grid;gap:4px;box-shadow:inset 0 -6px 0 var(--ca)}
+.chead h1{font-size:clamp(38px,8vw,52px)}
+.prev{background:var(--or);color:#1a1207;font-weight:700;padding:10px 14px;border-radius:12px;margin:12px 0 0}
+.cstat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+</style>
+<section id="v-client" class="band hide">
+ <div class="chead"><span id="cc1" style="font-weight:600;opacity:.9">Weekly check-in</span><h1 id="cc2">Check in with your coach</h1><span id="cc3" style="opacity:.9"></span></div>
+ <p id="cprev" class="prev hide">Preview: this is what your client sees. Sending is turned off for you. <a href="#home" style="color:inherit">Back to the studio</a></p>
+ <div class="cstat tiles" id="cst"></div>
+ <form id="cf" class="form">
+  <label style="grid-column:1/-1">Your name<input id="cn" required autocomplete="name"></label>
+  <label>Date<input id="cd" type="date" required></label>
+  <label>Weight<input id="cw" type="number" step="0.1" inputmode="decimal" required></label>
+  <label>Unit<select id="cu"><option>lb</option><option>kg</option></select></label>
+  <label>Workouts this week<input id="cx" type="number" min="0" max="14" inputmode="numeric" value="4"></label>
+  <label style="grid-column:1/-1">Progress photo (optional)<input id="cp" type="file" accept="image/*"></label>
+  <img id="cpv" class="thumb hide" alt="Selected photo">
+  <label style="grid-column:1/-1">How did this week feel? (optional)<textarea id="cnote" rows="3"></textarea></label>
+  <label class="chk" style="grid-column:1/-1;background:var(--bg)"><input type="checkbox" id="cshare"><span>My coach may share my progress on social media</span></label>
+  <button class="pri" style="grid-column:1/-1" id="csend">Send check-in</button>
+  <p id="cmsg" class="msg" style="grid-column:1/-1" role="status"></p>
+ </form>
+ <h2 style="font-size:30px;margin-top:24px">Your check-ins</h2>
+ <div id="chist" class="hist" style="margin-top:10px"><p class="mut">Nothing sent yet.</p></div>
+</section>
+</main>
+
+<script id="app">
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
+const today=()=>ymd(new Date());
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const ago=s=>Math.round((pd(today())-pd(s))/864e5);
+const fmtD=s=>pd(s).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const fmtW=s=>{const n=ago(s);return n===0?'Today':n===-1?'Tomorrow':pd(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const CFG=window.PROOF_CONFIG||{};
+const API=String(CFG.apiBase||'').replace(/\/$/,'');
+const PUBLIC=String(CFG.publicUrl||API||location.origin).replace(/\/$/,'');
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const rid=(n=16)=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('')};
+const BLUE='#2456c7',ORANGE='#ff7a1a',SLATE='#1b2330';
+const TPL=[['milestone','Milestone'],['beforeafter','Before / after'],['spotlight','Spotlight'],['streak','Consistency']];
+const tplName=t=>(TPL.find(x=>x[0]===t)||[,''])[1];
+const safeImg=u=>typeof u==='string'&&/^(\/files\/[\w-]+\.(jpg|png|webp)|data:image\/(jpeg|png|webp);base64,[\w+/=]+)$/.test(u)?u:'';
+const src=u=>{u=safeImg(u);return u.startsWith('/files/')?API+u:u};
+
+const blank=()=>({brand:{name:'',handle:'',color:BLUE,accent:ORANGE,sign:''},clients:[],plan:[],v:2});
+function norm(d){const b=blank();d=d||{};return{...b,...d,brand:{...b.brand,...(d.brand||{})},clients:(d.clients||[]).map(c=>({dir:-1,unit:'lb',checkins:[],hidden:[],ok:false,goal:'',...c,code:/^[a-z0-9]{12,}$/.test(c.code||'')?c.code:rid(16)})),plan:Array.isArray(d.plan)?d.plan:[]}}
+function sample(){
+ const t=today(),wk=n=>addD(t,-7*n-2);
+ const mk=(ws,notes,off=0)=>ws.map((w,i)=>({id:uid(),date:wk(ws.length-1-i+off),weight:w,workouts:[3,4,4,3,4,5,4,4,5,4][i],note:notes[i]||'',photo:''}));
+ return norm({sample:true,brand:{name:'',handle:'',color:BLUE,accent:ORANGE,sign:'DM me "START" to join the next 8-week block.'},clients:[
+  {id:uid(),name:'Maya R. (sample)',goal:'Lose fat, keep strength',dir:-1,unit:'lb',checkins:mk([168,166.5,165,163.8,162,160.4,158.9,157,155.6,154],{9:'I fit back into my favourite jeans and I am deadlifting more than ever.'})},
+  {id:uid(),name:'Jordan T. (sample)',goal:'Build muscle',dir:1,unit:'lb',checkins:mk([142,142.8,143.5,144.9,145.6,146.4,147.9,149],{7:'Never thought I would actually enjoy eating this much protein.'})},
+  {id:uid(),name:'Priya S. (sample)',goal:'Get consistent',dir:-1,unit:'lb',checkins:mk([164,163.2,162.5,161,160.1,158],{5:'Six weeks without missing a session. A first for me.'},2)}],plan:[]})}
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let S=norm(lsGet('proof2'));
+let SUBS=[];
+let UI={client:null,tpl:'milestone',fmt:'post',view:'home',...(lsGet('proof-ui')||{})};
+const saveUI=()=>lsSet('proof-ui',UI);
+const cl=id=>S.clients.find(c=>c.id===id)||S.clients[0];
+const fn=c=>String(c.name||'').split(' ')[0]||'Client';
+const setSync=t=>{$('#sync').textContent=t};
+
+/* ---------- data layer ---------- */
+let token=lsGet('proof-token'),email=lsGet('proof-email')||'',dirty=false,writing=false,pt=0;
+async function api(path,{method='GET',body,raw}={}){
+ const h={};if(token)h.Authorization='Bearer '+token;
+ if(raw)h['Content-Type']=raw.type;else if(body!==undefined)h['Content-Type']='application/json';
+ let r;try{r=await fetch(API+path,{method,headers:h,body:raw||(body!==undefined?JSON.stringify(body):undefined)})}catch(e){const er=new Error('Can’t reach the server. Check your connection.');er.status=0;throw er}
+ let d={};try{d=await r.json()}catch(e){}
+ if(r.status===401&&token&&!path.startsWith('/api/auth')){signedOut();}
+ if(!r.ok){const er=new Error(d.error||'Something went wrong.');er.status=r.status;throw er}
+ return d}
+function persist(){lsSet('proof2',S);dirty=true;clearTimeout(pt);pt=setTimeout(flush,500)}
+async function flush(){if(writing||!dirty||!token)return;writing=true;dirty=false;setSync('Saving…');
+ try{await api('/api/coach',{method:'PUT',body:{state:S}});setSync('All changes saved')}
+ catch(e){if(e.status===402){dirty=false;BILL.active=false;showBill();setSync('Read-only: choose a plan to keep editing')}else{dirty=true;setSync(e.status===0?'Offline: will save when you’re back':'Not saved: '+e.message);setTimeout(flush,15000)}}
+ writing=false;if(dirty&&!writing)setTimeout(flush,300)}
+function pubBrand(){}
+async function loadSubs(){if(!token)return;try{const d=await api('/api/coach/submissions');SUBS=d.submissions||[];refresh()}catch(e){}}
+
+const conv=(w,f,t)=>f===t?w:f==='kg'?Math.round(w*22.0462)/10:Math.round(w/0.220462)/10;
+const subsFor=c=>c.code?SUBS.filter(s=>s.code===c.code):[];
+function allCk(c){const out=c.checkins.filter(x=>!c.hidden.includes(x.id)).map(x=>({...x,src:'coach'}));
+ for(const s of subsFor(c))for(const x of(Array.isArray(s.checkins)?s.checkins:[]))if(x&&x.id&&!c.hidden.includes(x.id)&&+x.weight)out.push({...x,weight:conv(+x.weight,s.unit||c.unit,c.unit),src:'client'});
+ return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
+const consent=c=>!!c.ok||subsFor(c).some(s=>s.share===true);
+function stats(c){const ck=allCk(c);if(!ck.length)return null;const first=ck[0],last=ck.at(-1),delta=last.weight-first.weight;
+ return{ck,first,last,delta,weeks:Math.round((pd(last.date)-pd(first.date))/6048e5),prog:delta*c.dir,photos:ck.filter(x=>safeImg(x.photo)),quote:[...ck].reverse().find(x=>x.note)?.note||'',n:ck.length,work:ck.reduce((s,x)=>s+(+x.workouts||0),0)}}
+const num=(d,u)=>(d<0?'−':'+')+Math.abs(Math.round(d*10)/10)+' '+u;
+function wins(){const w=[],recent=S.plan.filter(p=>p.status==='posted'&&ago(p.date)<=14);
+ for(const c of S.clients){const s=stats(c);if(!s)continue;const add=(t,sub)=>{if(!recent.some(p=>p.client===c.id&&p.tpl===t))w.push({c,t,b:c.name,s:sub})};
+  if(s.prog>=4)add('milestone',`${num(s.delta,c.unit)} in ${s.weeks} weeks`);
+  if(s.photos.length>=2)add('beforeafter','Before / after photos');
+  if(s.n>=6)add('streak',`${s.n} weekly check-ins`);
+  if(s.quote)add('spotlight','New quote to share')}
+ return w}
+
+/* ---------- post renderer ---------- */
+const cv=document.createElement('canvas');cv.width=1080;cv.height=1350;const g=cv.getContext('2d');
+const sv=document.createElement('canvas');sv.width=1080;sv.height=1920;const g2=sv.getContext('2d');
+const F=(w,s,f='Barlow Condensed')=>`${w} ${s}px "${f}", Impact, system-ui, sans-serif`;
+const lum=h=>{const n=parseInt(String(h).slice(1),16)||0;return(.2126*(n>>16)+.7152*(n>>8&255)+.0722*(n&255))/255};
+const onC=h=>lum(h)>.55?'#141b26':'#ffffff';
+const rr=(x,y,w,h,r,c=g)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
+const IMG={};
+const loadImg=u=>(u=src(u))?(IMG[u]||(IMG[u]=new Promise(r=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u}))):Promise.resolve(null);
+function txt(t,x,y,font,col,al='left',c=g){c.font=font;c.fillStyle=col;c.textAlign=al;c.fillText(t,x,y)}
+function fit(t,w,start,maxW,f){let s=start;do{g.font=F(w,s,f)}while(g.measureText(t).width>maxW&&(s-=6)>40);return g.font}
+function wrap(t,x,y,maxW,lh,max,c=g){const ws=String(t).split(/\s+/);let line='',n=0;for(const wd of ws){const tt=line?line+' '+wd:wd;if(c.measureText(tt).width>maxW&&line){if(++n===max){c.fillText(line.replace(/\W*$/,'')+'…',x,y);return y}c.fillText(line,x,y);y+=lh;line=wd}else line=tt}if(line)c.fillText(line,x,y);return y}
+function photo(img,x,y,w,h,r=0){g.save();rr(x,y,w,h,r);g.clip();
+ if(img){const s=Math.max(w/img.width,h/img.height),dw=img.width*s,dh=img.height*s;g.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
+ else{g.fillStyle='#2a3342';g.fillRect(x,y,w,h);g.strokeStyle='#313b4c';g.lineWidth=18;for(let k=-h;k<w;k+=60){g.beginPath();g.moveTo(x+k,y+h);g.lineTo(x+k+h,y);g.stroke()}txt('Add a check-in photo',x+w/2,y+h/2,F(600,34,'Inter'),'#8d97a6','center')}
+ g.restore()}
+function foot(B,col,y=1290){txt(B.handle||'',80,y,F(700,40,'Inter'),col);txt(B.name||'',1000,y,F(500,36,'Inter'),col,'right')}
+
+async function draw(c,t){
+ const B=S.brand,s=stats(c);g.textBaseline='alphabetic';
+ try{await Promise.all(['800 100px "Barlow Condensed"','700 40px Inter','500 40px Inter','600 40px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
+ if(!s){g.fillStyle=SLATE;g.fillRect(0,0,1080,1350);txt('Log a check-in first',540,675,F(800,90),'#fff','center');return}
+ const big=num(s.delta,c.unit),ink=onC(B.color);
+ if(t==='milestone'){
+  g.fillStyle=B.color;g.fillRect(0,0,1080,1350);
+  txt('Client win · '+fn(c),80,140,F(600,42,'Inter'),ink);
+  g.font=fit(big,800,330,920);g.fillStyle=ink;g.textAlign='left';g.fillText(big,70,470);
+  txt(`in ${s.weeks} weeks`,80,590,F(800,120),ink);
+  g.font=F(500,40,'Inter');g.fillStyle=ink;wrap(c.goal||'',80,670,920,52,2);
+  g.fillStyle=B.accent;rr(80,780,920,370,28);g.fill();
+  const ac=onC(B.accent),ws=s.ck.map(x=>x.weight),lo=Math.min(...ws),hi=Math.max(...ws),sp=hi-lo||1;
+  txt('Start '+s.first.weight+' '+c.unit,120,850,F(600,34,'Inter'),ac);txt('Now '+s.last.weight+' '+c.unit,960,850,F(700,34,'Inter'),ac,'right');
+  const P=ws.map((w,i)=>[130+i*(820/Math.max(1,ws.length-1)),900+(hi-w)/sp*200]);
+  g.strokeStyle=ac;g.lineWidth=10;g.lineJoin='round';g.lineCap='round';g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+  for(const[x,y]of[P[0],P.at(-1)]){g.beginPath();g.arc(x,y,15,0,7);g.fillStyle=ac;g.fill()}
+  g.fillStyle=ink;g.fillRect(80,1210,920,3);foot(B,ink);
+ }else if(t==='beforeafter'){
+  const a=await loadImg(s.photos[0]?.photo),b=s.photos.length>1?await loadImg(s.photos.at(-1).photo):null;
+  g.fillStyle=SLATE;g.fillRect(0,0,1080,1350);photo(a,40,40,490,860,24);photo(b,550,40,490,860,24);
+  const lab=(t2,x)=>{g.font=F(700,34,'Inter');const w=g.measureText(t2).width+44;g.fillStyle=B.accent;rr(x,810,w,60,30);g.fill();txt(t2,x+22,852,F(700,34,'Inter'),onC(B.accent))};
+  lab(s.photos[0]?'Week 1':'Before',64);lab(b?`Week ${s.weeks+1}`:'After',574);
+  g.fillStyle=B.color;g.fillRect(0,940,1080,410);
+  g.font=fit(big,800,210,920);g.fillStyle=ink;g.textAlign='left';g.fillText(big,70,1125);
+  txt(`${fn(c)} · ${s.weeks} weeks · ${s.work} workouts`,80,1200,F(600,42,'Inter'),ink);foot(B,ink);
+ }else if(t==='spotlight'){
+  const a=await loadImg(s.photos.at(-1)?.photo);
+  g.fillStyle=SLATE;g.fillRect(0,0,1080,1350);photo(a,0,0,1080,720);
+  g.fillStyle=B.accent;g.fillRect(0,720,1080,8);
+  txt('Client spotlight',80,820,F(800,60),B.accent);
+  g.font=fit(c.name,800,130,920);g.fillStyle='#fff';g.textAlign='left';g.fillText(c.name,80,945);
+  g.font=F(500,44,'Inter');g.fillStyle='#e4e9f0';wrap(s.quote?`“${s.quote}”`:`${big} in ${s.weeks} weeks.`,80,1030,920,60,3);
+  foot(B,'#aab4c2');
+ }else{
+  g.fillStyle=SLATE;g.fillRect(0,0,1080,1350);
+  txt('Consistency',80,150,F(800,60),B.accent);
+  g.font=fit(`${s.n} weeks`,800,280,920);g.fillStyle='#fff';g.textAlign='left';g.fillText(`${s.n} weeks`,72,400);
+  txt('of showing up',80,510,F(800,110),'#fff');
+  const cols=Math.min(10,Math.max(5,s.n)),sz=Math.min(130,(920-(cols-1)*14)/cols);
+  s.ck.slice(-30).forEach((x,i)=>{const X=80+(i%cols)*(sz+14),Y=590+Math.floor(i/cols)*(sz+14);g.fillStyle=B.color;rr(X,Y,sz,sz,14);g.fill();txt(String(x.workouts||0),X+sz/2,Y+sz/2+sz*.15,F(700,Math.round(sz*.42),'Inter'),ink,'center')});
+  const ly=590+Math.ceil(Math.min(30,s.n)/cols)*(sz+14)+40;
+  txt('Workouts logged each week',80,ly,F(500,34,'Inter'),'#aab4c2');
+  txt(`${c.name} · ${big}`,80,ly+70,F(700,44,'Inter'),'#fff');foot(B,'#aab4c2');
+ }
+}
+async function render(c,t,fmt){await draw(c,t);if(fmt!=='story')return cv;
+ const B=S.brand,ink=onC(B.color);g2.fillStyle=B.color;g2.fillRect(0,0,1080,1920);
+ txt(B.name||'',80,170,F(800,72),ink,'left',g2);txt(B.handle||'',80,225,F(600,38,'Inter'),ink,'left',g2);
+ g2.save();rr(40,285,1000,1250,28,g2);g2.clip();g2.drawImage(cv,40,285,1000,1250);g2.restore();
+ g2.fillStyle=B.accent;rr(80,1610,920,200,28,g2);g2.fill();g2.font=F(700,42,'Inter');g2.fillStyle=onC(B.accent);g2.textAlign='left';wrap(B.sign||'Message me to start your own results.',120,1695,840,56,2,g2);
+ return sv}
+function caption(c,t){const s=stats(c),B=S.brand;if(!s)return'';
+ const dir=s.delta<0?'down':'up',Dir=dir[0].toUpperCase()+dir.slice(1),amt=`${Math.abs(Math.round(s.delta*10)/10)} ${c.unit}`,end=(B.sign?'\n\n'+B.sign:'')+'\n\n#onlinecoach #fitnesscoach #clientresults';
+ if(t==='milestone')return`${fn(c)} is ${dir} ${amt} in ${s.weeks} weeks.\n\nGoal: ${c.goal||'feel stronger'}. Built one week at a time: ${s.n} check-ins and ${s.work} workouts logged.`+end;
+ if(t==='beforeafter')return`Week 1 vs week ${s.weeks+1} for ${fn(c)}.\n\n${Dir} ${amt}, with ${s.work} workouts logged along the way. Proud of this one.`+end;
+ if(t==='spotlight')return`Client spotlight: ${c.name}.\n\n${s.quote?`"${s.quote}"\n\n`:''}${Dir} ${amt} in ${s.weeks} weeks so far.`+end;
+ return`${s.n} weekly check-ins in a row for ${fn(c)}.\n\n${s.work} workouts logged, ${amt} ${dir}. Results come from showing up.`+end}
+
+/* ---------- shared bits ---------- */
+const msg=(t,el='#msg')=>{$(el).textContent=t};
+function spark(ws){if(ws.length<2)return'<div class="sp"></div>';const lo=Math.min(...ws),sp=(Math.max(...ws)-lo)||1;
+ return`<svg class="sp" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${ws.map((w,i)=>`${(i*120/(ws.length-1)).toFixed(1)},${(32-(w-lo)/sp*28).toFixed(1)}`).join(' ')}"/></svg>`}
+const opts=(sel)=>S.clients.map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${esc(x.name)}</option>`).join('');
+const linkFor=c=>PUBLIC+'/#join-'+c.code;
+async function copy(t,el){try{await navigator.clipboard.writeText(t);msg('Copied.',el)}catch(e){msg('Copy blocked here. Long-press to copy: '+t,el)}}
+const sampleNote=()=>S.sample?'Sample clients are loaded so you can try everything. Remove them once you add your own.':'';
+async function shrink(file,max){const bmp=await createImageBitmap(file);const s=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c}
+async function takePhoto(f,code){const c=await shrink(f,1350);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));
+ const d=await api(code?'/api/join/'+code+'/photo':'/api/uploads',{method:'POST',raw:blob});if(!safeImg(d.url))throw new Error('bad url');return d.url}
+async function blobB64(b){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)})}
+async function shareImage(blob,name,text){
+ if(NATIVE){const P=window.Capacitor.Plugins;const f=await P.Filesystem.writeFile({path:name,data:await blobB64(blob),directory:'CACHE'});await P.Share.share({title:'Client win',text,files:[f.uri],dialogTitle:'Share or save'});return'Shared.'}
+ const file=new File([blob],name,{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return'Shared.'}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return'Image downloaded.'}
+
+/* ---------- home ---------- */
+function renderHome(){
+ const B=S.brand,w=wins(),t=today(),mo=t.slice(0,7);
+ $('#hi').textContent=(B.name?B.name.split(' ').slice(-1)[0]+"'s week":'This week');$('#smp1').textContent=sampleNote();
+ const active=S.clients.filter(c=>{const s=stats(c);return s&&ago(s.last.date)<=21}).length;
+ const ckw=S.clients.reduce((n,c)=>n+allCk(c).filter(x=>ago(x.date)<7&&ago(x.date)>=0).length,0);
+ const posted=S.plan.filter(p=>p.status==='posted'&&p.date.startsWith(mo)).length;
+ $('#tiles').innerHTML=[[active+' / '+S.clients.length,'Active clients'],[ckw,'Check-ins, last 7 days'],[w.length,'Wins ready to post'],[posted,'Posts this month']].map(([a,b])=>`<div class="tile"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
+ $('#hw').innerHTML=w.slice(0,5).map((x,i)=>`<div class="li"><div><b>${esc(x.b)}<span class="tag o">${esc(tplName(x.t))}</span></b><span class="mut">${esc(x.s)}</span></div><button data-w="${i}">Make post</button></div>`).join('')||'<p class="mut">No new wins yet. They appear as check-ins come in.</p>';
+ $('#hw').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const x=w[+b.dataset.w];UI.client=x.c.id;UI.tpl=x.t;go('studio')};
+ const nudge=S.clients.map(c=>({c,s:stats(c)})).filter(x=>!x.s||ago(x.s.last.date)>=8);
+ $('#hn').innerHTML=nudge.map(({c,s})=>`<div class="li"><div><b>${esc(c.name)}</b><span class="mut">${s?'Last check-in '+esc(ago(s.last.date))+' days ago':'No check-ins yet'}</span></div><button data-n="${esc(c.id)}">Copy reminder</button></div>`).join('')+'<p id="nmsg" class="msg"></p>';
+ if(!nudge.length)$('#hn').innerHTML='<p class="mut">Everyone checked in this week.</p>';
+ $('#hn').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const c=cl(b.dataset.n);copy(`Hey ${fn(c)}, quick reminder that your weekly check-in is due. Log your weight, workouts and a photo here: ${linkFor(c)}`,'#nmsg')};
+ const up=S.plan.filter(p=>p.status!=='posted'&&ago(p.date)<=0).sort((a,b)=>a.date<b.date?-1:1).slice(0,5);
+ $('#hu').innerHTML=up.map(p=>{const c=S.clients.find(x=>x.id===p.client);return`<div class="li"><div><span class="when">${esc(fmtW(p.date))}</span><div>${esc(c?c.name:'Removed client')} · ${esc(tplName(p.tpl))}</div></div><button data-o="${esc(p.id)}">Open</button></div>`}).join('')||'<p class="mut">Nothing planned. Add wins from the Studio.</p>';
+ $('#hu').onclick=e=>{const b=e.target.closest('[data-o]');if(b)openPlan(b.dataset.o)};
+ const rec=S.clients.flatMap(c=>allCk(c).map(x=>({c,x}))).sort((a,b)=>a.x.date<b.x.date?1:-1).slice(0,6);
+ $('#hr').innerHTML=rec.map(({c,x})=>`<div class="li"><div><b>${esc(c.name)}${x.src==='client'?'<span class="tag">from client</span>':''}</b><span class="mut">${esc(fmtD(x.date))} · ${esc(x.weight)} ${esc(c.unit)} · ${esc(x.workouts||0)} workouts</span></div></div>`).join('')||'<p class="mut">No check-ins yet.</p>';
+}
+
+/* ---------- studio ---------- */
+let rq=0;
+async function renderStudio(regen=true){
+ const c=cl(UI.client);
+ $('#pv').classList.toggle('hide',!c);
+ if(!c){$('#wins').innerHTML='<p class="mut">Add a client to start making posts.</p>';$('#sc').innerHTML='';return}
+ UI.client=c.id;saveUI();
+ $('#sc').innerHTML=opts(c.id);
+ $('#tpls').innerHTML=TPL.map(([k,l])=>`<button type="button" data-t="${k}" aria-pressed="${k===UI.tpl}">${l}</button>`).join('');
+ document.querySelectorAll('#fmt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===UI.fmt));
+ const w=wins();
+ $('#wins').innerHTML=w.length?w.map((x,i)=>`<button class="chip${x.c.id===c.id&&x.t===UI.tpl?' on':''}" data-w="${i}"><b>${esc(x.b)}</b><span>${esc(tplName(x.t))} · ${esc(x.s)}</span></button>`).join(''):'<p class="mut">No new wins right now.</p>';
+ $('#wins').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const x=w[+b.dataset.w];UI.client=x.c.id;UI.tpl=x.t;renderStudio()};
+ const cs=subsFor(c).some(s=>s.share===true);
+ $('#ok').checked=consent(c);$('#ok').disabled=cs;$('#okl').textContent=cs?`${fn(c)} gave permission on their check-in page`:`${fn(c)} approved sharing this`;
+ if(regen)$('#cap').value=caption(c,UI.tpl);
+ if(!$('#pd').value)$('#pd').value=nextFree();
+ $('#dim').textContent=UI.fmt==='story'?'1080 × 1920 · Instagram and TikTok story':'1080 × 1350 · Instagram and TikTok photo post';
+ const my=++rq,out=await render(c,UI.tpl,UI.fmt);if(my!==rq)return;
+ $('#pv').src=out.toDataURL('image/jpeg',.9);$('#pv').style.aspectRatio=UI.fmt==='story'?'9/16':'4/5';
+}
+function nextFree(){let d=addD(today(),1);while(S.plan.some(p=>p.date===d&&p.status!=='posted'))d=addD(d,1);return d}
+$('#sc').onchange=e=>{UI.client=e.target.value;renderStudio()};
+$('#tpls').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;UI.tpl=b.dataset.t;saveUI();renderStudio()};
+$('#fmt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;UI.fmt=b.dataset.f;saveUI();renderStudio(false)};
+$('#ok').onchange=e=>{const c=cl(UI.client);c.ok=e.target.checked;persist();msg('')};
+const needOk=c=>{if(consent(c))return false;msg(`Tick "${fn(c)} approved sharing" first.`);return true};
+$('#save').onclick=async()=>{const c=cl(UI.client);if(!c||needOk(c))return;const out=await render(c,UI.tpl,UI.fmt);
+ out.toBlob(async b=>{if(!b){msg('Could not create the image.');return}
+  try{msg(await shareImage(b,`proof-${fn(c).toLowerCase().replace(/[^a-z0-9]+/g,'')}-${UI.tpl}-${UI.fmt}.png`,$('#cap').value))}catch(err){if(err&&err.name!=='AbortError')msg('Not shared. Long-press or right-click the preview to save it.')}},'image/png')};
+$('#copy').onclick=()=>{const c=cl(UI.client);if(!c||needOk(c))return;copy($('#cap').value,'#msg')};
+$('#addp').onclick=()=>{const c=cl(UI.client);if(!c)return;const d=$('#pd').value||nextFree();S.plan.push({id:uid(),date:d,client:c.id,tpl:UI.tpl,status:'planned',caption:$('#cap').value});persist();$('#pd').value=nextFree();msg(`Planned for ${fmtW(d)}.`)};
+$('#mkp').onclick=()=>{const c=cl(UI.client);if(!c||needOk(c))return;const p=S.plan.find(p=>p.client===c.id&&p.tpl===UI.tpl&&p.status!=='posted');if(p){p.status='posted';p.date=today()}else S.plan.push({id:uid(),date:today(),client:c.id,tpl:UI.tpl,status:'posted'});persist();msg('Logged as posted today.');renderStudio(false)};
+function openPlan(id){const p=S.plan.find(x=>x.id===id);if(!p)return;UI.client=p.client;UI.tpl=p.tpl;go('studio');if(p.caption)$('#cap').value=p.caption}
+
+/* ---------- clients ---------- */
+function renderClients(){
+ $('#smp2').textContent=sampleNote();
+ const w=wins();
+ $('#cards').innerHTML=S.clients.map(c=>{const s=stats(c),b=w.filter(x=>x.c===c),sub=subsFor(c),last=sub.flatMap(x=>x.checkins||[]).map(x=>x.date).sort().at(-1);
+ return`<article class="cc"><div>${b.map(x=>`<span class="tag o" style="margin:0 6px 6px 0">${esc(tplName(x.t))} ready</span>`).join('')}<h3>${esc(c.name)}</h3><div class="mut">${esc(c.goal||'')}</div></div>${spark(s?s.ck.map(x=>x.weight):[])}
+ <div class="kv"><div>Change<b>${s?esc(num(s.delta,c.unit)):'—'}</b></div><div>Check-ins<b>${s?s.n:0}</b></div><div>Last<b>${s?esc(fmtD(s.last.date)):'—'}</b></div></div>
+ <div class="link"><span class="dot${sub.length?' on':''}"></span>${sub.length?`Checking in by link${last?' · last '+esc(fmtD(last)):''}${consent(c)?' · OK to share':''}`:'Not using their link yet'}</div>
+ <div class="row"><button data-a="link" data-id="${esc(c.id)}">Copy client link</button><button data-a="post" class="pri" data-id="${esc(c.id)}">Make post</button><button data-a="ck" data-id="${esc(c.id)}">Check in</button><button data-a="del" data-id="${esc(c.id)}">Remove</button></div><p class="msg" id="m-${esc(c.id)}"></p></article>`}).join('')||'<p class="mut">No clients yet. Add your first one below.</p>';
+}
+$('#cards').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id,c=cl(id);
+ if(b.dataset.a==='link')copy(linkFor(c),'#m-'+id);
+ else if(b.dataset.a==='ck'){UI.client=id;go('checkin')}
+ else if(b.dataset.a==='post'){UI.client=id;go('studio')}
+ else if(b.dataset.armed){S.clients=S.clients.filter(x=>x.id!==id);S.plan=S.plan.filter(p=>p.client!==id);persist();renderClients()}
+ else{b.dataset.armed=1;b.textContent='Tap again to remove'}};
+$('#addc').onsubmit=e=>{e.preventDefault();const w=parseFloat($('#aw').value);if(!$('#an').value.trim()||isNaN(w))return;
+ const c={id:uid(),code:rid(16),name:$('#an').value.trim(),goal:$('#ag').value.trim(),dir:+$('#ad').value,unit:$('#au').value,ok:false,hidden:[],checkins:[{id:uid(),date:today(),weight:w,workouts:0,note:'',photo:''}]};
+ S.clients.push(c);S.sample=false;UI.client=c.id;saveUI();persist();e.target.reset();renderClients()};
+
+/* ---------- coach check-ins ---------- */
+let pending='';
+function renderCheckin(){
+ const c=cl(UI.client);$('#kc').innerHTML=opts(c&&c.id);if(!$('#kd').value)$('#kd').value=today();
+ if(!c){$('#hist').innerHTML='<p class="mut">Add a client first.</p>';return}
+ $('#hh').textContent=c.name+"'s history";
+ $('#hist').innerHTML=allCk(c).reverse().map(x=>{const im=src(x.photo);return`<div class="hr">${im?`<img src="${esc(im)}" alt="">`:'<div class="ph"></div>'}<div><b>${esc(fmtD(x.date))} · ${esc(x.weight)} ${esc(c.unit)}</b>${x.src==='client'?'<span class="tag">from client</span>':''}<div class="mut">${esc(x.workouts||0)} workouts${x.note?' · “'+esc(x.note)+'”':''}</div></div><button data-del="${esc(x.id)}" data-src="${x.src}">${x.src==='client'?'Hide':'Delete'}</button></div>`}).join('')||'<p class="mut">No check-ins yet.</p>';
+}
+$('#kc').onchange=e=>{UI.client=e.target.value;saveUI();renderCheckin()};
+$('#hist').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Sure?';return}
+ const c=cl(UI.client);if(b.dataset.src==='client')c.hidden.push(b.dataset.del);else c.checkins=c.checkins.filter(x=>x.id!==b.dataset.del);persist();renderCheckin()};
+$('#kp').onchange=async e=>{const f=e.target.files[0];pending='';if(!f)return;msg('Preparing photo…','#kmsg');
+ try{pending=await takePhoto(f);$("#kpv").src=src(pending);$('#kpv').classList.remove('hide');msg('','#kmsg')}catch(err){msg('That photo could not be added. Try a JPEG or PNG.','#kmsg')}};
+$('#ckf').onsubmit=e=>{e.preventDefault();const c=cl($('#kc').value),w=parseFloat($('#kw').value);if(!c||isNaN(w))return;
+ c.checkins.push({id:uid(),date:$('#kd').value||today(),weight:w,workouts:+$('#kx').value||0,note:$('#kn').value.trim(),photo:pending});
+ pending='';$('#kw').value='';$('#kn').value='';$('#kp').value='';$('#kpv').classList.add('hide');
+ UI.client=c.id;saveUI();persist();msg(`Saved for ${fn(c)}.`,'#kmsg');renderCheckin()};
+
+/* ---------- plan ---------- */
+function renderPlan(){
+ $('#pc').innerHTML=opts(UI.client);$('#pt').innerHTML=TPL.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');if(!$('#pdt').value)$('#pdt').value=nextFree();
+ const row=(p,act)=>{const c=S.clients.find(x=>x.id===p.client);return`<div class="li"><div><span class="when">${esc(fmtW(p.date))}</span><div>${esc(c?c.name:'Removed client')} · ${esc(tplName(p.tpl))}${p.status!=='posted'&&ago(p.date)>0?'<span class="tag o">overdue</span>':''}</div></div><div class="row">${act}</div></div>`};
+ const up=S.plan.filter(p=>p.status!=='posted').sort((a,b)=>a.date<b.date?-1:1),done=S.plan.filter(p=>p.status==='posted').sort((a,b)=>a.date<b.date?1:-1).slice(0,20);
+ $('#pu').innerHTML=up.map(p=>row(p,`<button data-o="${esc(p.id)}">Open</button><button data-x="${esc(p.id)}" class="pri">Posted</button><button data-r="${esc(p.id)}" aria-label="Remove">Remove</button>`)).join('')||'<p class="mut">Nothing planned yet.</p>';
+ $('#pp').innerHTML=done.map(p=>row(p,`<button data-r="${esc(p.id)}">Remove</button>`)).join('')||'<p class="mut">Posts you mark as posted show up here.</p>';
+}
+$('#v-plan').onclick=e=>{const b=e.target.closest('[data-o],[data-x],[data-r]');if(!b)return;
+ if(b.dataset.o)return openPlan(b.dataset.o);
+ const p=S.plan.find(x=>x.id===(b.dataset.x||b.dataset.r));if(!p)return;
+ if(b.dataset.x){p.status='posted';p.date=today()}else S.plan=S.plan.filter(x=>x!==p);persist();renderPlan()};
+$('#pf').onsubmit=e=>{e.preventDefault();if(!$('#pc').value)return;S.plan.push({id:uid(),date:$('#pdt').value,client:$('#pc').value,tpl:$('#pt').value,status:'planned'});persist();$('#pdt').value=nextFree();renderPlan()};
+
+/* ---------- brand ---------- */
+function renderBrand(){const B=S.brand;$('#bn').value=B.name||'';$('#bh').value=B.handle||'';$('#bc').value=B.color||BLUE;$('#ba').value=B.accent||ORANGE;$('#bs').value=B.sign||''}
+$('#bf').onsubmit=e=>{e.preventDefault();Object.assign(S.brand,{name:$('#bn').value.trim(),handle:$('#bh').value.trim(),color:$('#bc').value,accent:$('#ba').value,sign:$('#bs').value.trim()});persist();pubBrand();go('studio')};
+
+/* ---------- account ---------- */
+function showAuth(){$('#hdr').classList.add('hide');$('#bill').classList.add('hide');V.concat('client').forEach(x=>$('#v-'+x).classList.add('hide'));$('#v-auth').classList.remove('hide')}
+function signedOut(){$('#bill').classList.add('hide');BILL={enabled:false,active:true};token=null;lsSet('proof-token',null);try{localStorage.removeItem('proof2')}catch(e){}S=norm(null);SUBS=[];showAuth()}
+let amode='in',RESET='';
+function authMode(m){amode=m;const T={in:['Sign in','Sign in'],up:['Create your account','Create account'],forgot:['Reset your password','Email me a reset link'],reset:['Choose a new password','Save new password']}[m];
+ $('#at').textContent=T[0];$('#ab').textContent=T[1];$('#aeml').classList.toggle('hide',m==='reset');$('#aem').required=m!=='reset';
+ $('#apwl').classList.toggle('hide',m==='forgot');$('#apw').required=m!=='forgot';$('#apw').autocomplete=m==='in'?'current-password':'new-password';
+ $('#apwl').firstChild.textContent=m==='reset'?'New password':'Password';
+ $('#afg').classList.toggle('hide',m!=='in');$('#asw').textContent=m==='in'?'New here? Create an account':'Back to sign in';msg('','#aerr')}
+$('#asw').onclick=()=>authMode(amode==='in'?'up':'in');
+$('#afg').onclick=()=>authMode('forgot');
+$('#af').onsubmit=async e=>{e.preventDefault();$('#ab').disabled=true;msg('','#aerr');
+ try{if(amode==='forgot'){await api('/api/auth/forgot',{method:'POST',body:{email:$('#aem').value}});msg('If that email has an account, a reset link is on its way. Check your inbox and spam folder.','#aerr')}
+  else{const wasReset=amode==='reset';const d=wasReset?await api('/api/auth/reset',{method:'POST',body:{token:RESET,password:$('#apw').value}}):await api(amode==='up'?'/api/auth/signup':'/api/auth/login',{method:'POST',body:{email:$('#aem').value,password:$('#apw').value}});
+   token=d.token;email=d.email;lsSet('proof-token',token);lsSet('proof-email',email);$('#apw').value='';if(wasReset){RESET='';history.replaceState(null,'','#home');UI.view='home';authMode('in')}$('#v-auth').classList.add('hide');await startCoach()}}
+ catch(err){msg(err.message,'#aerr')}$('#ab').disabled=false};
+
+/* ---------- plan & billing ---------- */
+let BILL={enabled:false,active:true};
+const LINKS=!NATIVE||CFG.nativePurchaseLinks===true;
+const money=(a,c)=>{try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c,minimumFractionDigits:a%100?2:0}).format(a/100)}catch(e){return(a/100)+' '+c}};
+const daysTo=iso=>Math.max(0,Math.ceil((new Date(iso)-Date.now())/864e5));
+async function loadBilling(){try{const d=await api('/api/me');email=d.email;BILL=d.billing||BILL;showBill();if(UI.view==='account')renderAccount()}catch(e){}}
+function showBill(){const b=BILL,el=$('#bill');if(!b.enabled||b.subscribed||!token){el.classList.add('hide');return}
+ if(!b.active)setSync('Read-only: choose a plan to keep editing');
+ const left=daysTo(b.trialEndsAt);
+ $('#billt').textContent=b.active?`${left} day${left===1?'':'s'} left in your free trial.`:'Your free trial has ended. Your data is safe, but editing is paused.';
+ $('#billb').classList.toggle('hide',!LINKS||UI.view==='account');el.classList.toggle('hide',b.active&&left>5)}
+$('#billb').onclick=()=>go('account');
+function renderAccount(){
+ $('#ae').textContent=email;showBill();const b=BILL;
+ if(!b.enabled){$('#pst').textContent='Billing isn’t switched on for this server, so every feature is available.';$('#plans').innerHTML='';$('#pact').innerHTML='';return}
+ const st=b.subscribed?(b.status==='past_due'?'Your last payment didn’t go through. Update your card to keep your plan.':b.cancelAtPeriodEnd?`Your plan ends on ${new Date(b.periodEnd).toLocaleDateString()}.`:`You’re on the ${b.plan||'paid'} plan${b.periodEnd?`, renewing ${new Date(b.periodEnd).toLocaleDateString()}`:''}.`)
+  :b.active?`Free trial: ${daysTo(b.trialEndsAt)} days left.`:'Your free trial has ended. Choose a plan to keep editing.';
+ $('#pst').textContent=st;
+ if(!LINKS){$('#plans').innerHTML='';$('#pact').innerHTML='';return}
+ const ps=b.plans||[],mo=ps.find(p=>p.interval==='month');
+ $('#plans').innerHTML=b.subscribed?'':ps.map(p=>{const save=p.interval==='year'&&mo?Math.round(100-p.amount/(mo.amount*12)*100):0;
+  return`<div class="pl${save>0?' best':''}"><span style="font-weight:600">${p.interval==='year'?'Yearly':'Monthly'}${save>0?`<span class="tag o">save ${save}%</span>`:''}</span><b>${esc(money(p.amount,p.currency))}</b><span class="mut">per ${esc(p.interval||'period')}</span><button class="pri" data-plan="${esc(p.id)}">Choose ${p.interval==='year'?'yearly':'monthly'}</button></div>`}).join('')||'<p class="mut">No plans are set up on the server yet.</p>';
+ $('#pact').innerHTML=b.hasCustomer?'<button id="portal">Manage billing</button>':'';
+}
+async function openPay(path,body){msg('Opening secure checkout…','#pmsg');try{const d=await api(path,{method:'POST',body:body||{}});if(!/^https:\/\//.test(d.url))throw new Error('Bad link');if(NATIVE)window.open(d.url,'_blank');else location.href=d.url}catch(err){msg(err.message,'#pmsg')}}
+$('#v-account').addEventListener('click',e=>{const p=e.target.closest('[data-plan]');if(p)return openPay('/api/billing/checkout',{plan:p.dataset.plan});if(e.target.id==='portal')openPay('/api/billing/portal')});
+
+$('#out').onclick=async()=>{try{await flush();await api('/api/auth/logout',{method:'POST'})}catch(e){}signedOut()};
+$('#cpw').onclick=async()=>{try{await api('/api/me/password',{method:'POST',body:{current:$('#op').value,next:$('#np').value}});$('#op').value=$('#np').value='';msg('Password changed. Other devices are signed out.','#amsg')}catch(err){msg(err.message,'#amsg')}};
+$('#delacct').onclick=async e=>{const b=e.target;if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again: delete everything for good';msg('This deletes your account, clients, check-ins and photos. It cannot be undone.','#amsg');return}
+ try{await api('/api/me',{method:'DELETE'});signedOut()}catch(err){msg(err.message,'#amsg')}};
+async function startCoach(){
+ setSync('Loading…');loadBilling();go(isJoin()?'home':(hash()||UI.view));
+ try{const d=await api('/api/coach');SUBS=d.submissions||[];
+  if(d.state){S=norm(d.state)}else{S=lsGet('proof2')?norm(lsGet('proof2')):sample();persist()}
+  lsSet('proof2',S);setSync('All changes saved');refresh();if(UI.view==='brand')renderBrand()}
+ catch(e){if(e.status!==401)setSync('Offline: showing this device’s copy')}
+ $('#ae').textContent=email;
+}
+setInterval(()=>{if(token&&!document.hidden)loadSubs()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadSubs();else flush()});
+
+/* ---------- routing ---------- */
+const V=['home','studio','clients','checkin','plan','brand','account'];
+const R={home:renderHome,studio:renderStudio,clients:renderClients,checkin:renderCheckin,plan:renderPlan,brand:renderBrand,account:renderAccount};
+function go(v){if(!V.includes(v))v='home';if(typeof showBill==='function')setTimeout(showBill);UI.view=v;saveUI();if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+ $('#hdr').classList.remove('hide');V.concat('client','auth').forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
+ document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));R[v]()}
+function refresh(){const v=UI.view;if(v==='studio')renderStudio(false);else if(v!=='brand'&&v!=='account'&&R[v])R[v]()}
+$('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)};
+
+/* ---------- client portal ---------- */
+let mine={checkins:[]},cpend='',CODE='';
+async function clientMode(code){
+ CODE=code;$('#hdr').classList.add('hide');V.concat('auth').forEach(x=>$('#v-'+x).classList.add('hide'));$('#v-client').classList.remove('hide');$('#cd').value=today();
+ msg('Loading…','#cmsg');
+ try{const d=await api('/api/join/'+code);const b=d.brand||{},sec=$('#v-client');
+  if(/^#[0-9a-f]{6}$/i.test(b.color||''))sec.style.setProperty('--cb',b.color);if(/^#[0-9a-f]{6}$/i.test(b.accent||''))sec.style.setProperty('--ca',b.accent);
+  $('#cc1').textContent=b.name?'Weekly check-in with '+b.name:'Weekly check-in';$('#cc2').textContent='How was your week?';$('#cc3').textContent=b.handle||'';
+  mine={...d.me,checkins:d.checkins||[]};$('#cn').value=mine.name||'';$('#cu').value=mine.unit==='kg'?'kg':'lb';$('#cshare').checked=!!mine.share;msg('','#cmsg');renderMine()}
+ catch(err){msg(err.message,'#cmsg');$('#csend').disabled=true}
+}
+function renderMine(){const ck=mine.checkins.slice().sort((a,b)=>a.date<b.date?-1:1),u=$('#cu').value;
+ if(ck.length){const d=ck.at(-1).weight-ck[0].weight;$('#cst').innerHTML=[[num(d,u),'Since your first check-in'],[ck.length,'Check-ins sent'],[ck.reduce((s,x)=>s+(+x.workouts||0),0),'Workouts logged']].map(([a,b])=>`<div class="tile"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}
+ $('#chist').innerHTML=ck.slice().reverse().map(x=>{const im=src(x.photo);return`<div class="hr">${im?`<img src="${esc(im)}" alt="">`:'<div class="ph"></div>'}<div><b>${esc(fmtD(x.date))} · ${esc(x.weight)} ${esc(u)}</b><div class="mut">${esc(x.workouts||0)} workouts${x.note?' · “'+esc(x.note)+'”':''}</div></div><span></span></div>`}).join('')||'<p class="mut">Nothing sent yet.</p>'}
+$('#cp').onchange=async e=>{const f=e.target.files[0];cpend='';if(!f)return;msg('Uploading photo…','#cmsg');try{cpend=await takePhoto(f,CODE);$('#cpv').src=src(cpend);$('#cpv').classList.remove('hide');msg('','#cmsg')}catch(err){msg(err.message||'That photo could not be added.','#cmsg')}};
+$('#cshare').onchange=async()=>{try{await api('/api/join/'+CODE+'/consent',{method:'POST',body:{share:$('#cshare').checked}});msg($('#cshare').checked?'Thanks. Your coach can now share your progress.':'Got it. Your coach won’t share your progress.','#cmsg')}catch(err){msg(err.message,'#cmsg')}};
+$('#cf').onsubmit=async e=>{e.preventDefault();const w=parseFloat($('#cw').value);if(isNaN(w)||!CODE)return;
+ const body={date:$('#cd').value||today(),weight:w,workouts:+$('#cx').value||0,note:$('#cnote').value.trim(),photo:cpend,name:$('#cn').value.trim(),unit:$('#cu').value,share:$('#cshare').checked};
+ $('#csend').disabled=true;msg('Sending…','#cmsg');
+ try{const d=await api('/api/join/'+CODE+'/checkins',{method:'POST',body});mine.checkins.push({id:d.id,date:body.date,weight:body.weight,workouts:body.workouts,note:body.note,photo:body.photo});
+  msg('Sent. Nice work this week.','#cmsg');$('#cw').value='';$('#cnote').value='';$('#cp').value='';cpend='';$('#cpv').classList.add('hide');renderMine()}
+ catch(err){msg(err.message,'#cmsg')}$('#csend').disabled=false};
+
+/* ---------- boot ---------- */
+const hash=()=>location.hash.slice(1);
+const isJoin=()=>/^join-[a-z0-9]{12,64}$/.test(hash());
+const isReset=()=>/^reset-[A-Za-z0-9_-]{20,100}$/.test(hash());
+function route(){
+ if(isJoin())return clientMode(hash().slice(5));
+ if(isReset()){RESET=hash().slice(6);showAuth();authMode('reset');return}
+ if(hash()==='billing-success'){history.replaceState(null,'','#account');UI.view='account';if(token){setTimeout(()=>{msg('Thanks! Confirming your payment…','#pmsg');let n=0;const t=setInterval(async()=>{await loadBilling();if(BILL.subscribed||++n>10){clearInterval(t);msg(BILL.subscribed?'Payment confirmed. Your plan is active.':'Payment received. It can take a minute to show here.','#pmsg')}},2000)},300)}}
+ if(token){go(hash()||UI.view);return true}
+ showAuth();authMode('in')}
+addEventListener('hashchange',()=>{if(isJoin()||isReset()||!token)route();else go(hash())});
+if(route()===true)startCoach();
+}
+</script>
+</body>
+</html>
